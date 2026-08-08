@@ -4,10 +4,14 @@ import ChatRoom from './ChatRoom';
 
 // How often to refresh the online-count badges in the sidebar.
 const PRESENCE_POLL_MS = 8000;
+// How often to refresh the room list itself, so rooms someone else
+// created/edited/deleted show up without a manual page refresh.
+const ROOM_LIST_POLL_MS = 6000;
 
 const ChatRoomSelector = () => {
     const [currentUser, setCurrentUser] = useState(null);
     const [chatRooms, setChatRooms] = useState([]);
+    const [roomsLoaded, setRoomsLoaded] = useState(false);
     const [selectedRoom, setSelectedRoom] = useState(null);
     const [showCreateRoomForm, setShowCreateRoomForm] = useState(false);
     const [newRoomLabel, setNewRoomLabel] = useState('');
@@ -33,6 +37,7 @@ const ChatRoomSelector = () => {
         try {
             const response = await api.get('/api/v1/rooms', { params: userId ? { userId } : {} });
             setChatRooms(response.data);
+            setRoomsLoaded(true);
         } catch (error) {
             console.error('Error fetching chat rooms:', error);
         }
@@ -47,13 +52,34 @@ const ChatRoomSelector = () => {
 
     // Room list depends on knowing who's asking (private rooms are filtered
     // server-side), so wait until currentUser is loaded before fetching.
+    // Polled so rooms created/edited/deleted by anyone else show up here
+    // without needing a manual page refresh.
     useEffect(() => {
-        if (currentUser?.id) {
-            fetchChatRooms(currentUser.id);
-            api.get('/user').then((res) => setAllUsers(res.data)).catch(() => {});
-        }
+        if (!currentUser?.id) return undefined;
+
+        fetchChatRooms(currentUser.id);
+        api.get('/user').then((res) => setAllUsers(res.data)).catch(() => {});
+
+        const interval = setInterval(() => fetchChatRooms(currentUser.id), ROOM_LIST_POLL_MS);
+        return () => clearInterval(interval);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [currentUser?.id]);
+
+    // If the room the user currently has open gets deleted or renamed by
+    // someone else, catch that on the next room-list refresh instead of
+    // leaving them in a stale/dead room until they reload the page.
+    useEffect(() => {
+        if (!roomsLoaded || !selectedRoom) return;
+
+        const stillExists = chatRooms.find((r) => r.id === selectedRoom.id);
+        if (!stillExists) {
+            setSelectedRoom(null);
+            setJoinError('That room was deleted or is no longer available.');
+        } else if (stillExists.label !== selectedRoom.label || stillExists.private !== selectedRoom.private) {
+            setSelectedRoom(stillExists);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [chatRooms, roomsLoaded]);
 
     // Poll how many people are online in each room, for the sidebar badges.
     useEffect(() => {
