@@ -153,7 +153,7 @@ const ChatRoomSelector = () => {
             const createRoomResponse = await api.post('/api/v1/rooms/create', {
                 label: newRoomLabel,
                 createdBy: { id: currentUser.id, username: currentUser.username },
-                isPrivate: newRoomPrivacy === 'private',
+                private: newRoomPrivacy === 'private',
             });
             if (createRoomResponse.status === 201) {
                 const newRoom = createRoomResponse.data;
@@ -175,7 +175,7 @@ const ChatRoomSelector = () => {
         setIsEditing(true);
         setEditedRoomId(room.id);
         setNewRoomLabel(room.label);
-        setNewRoomPrivacy(room.isPrivate ? 'private' : 'public');
+        setNewRoomPrivacy(room.private ? 'private' : 'public');
         setShowCreateRoomForm(true);
         setOpenMenuRoomId(null);
     };
@@ -185,7 +185,7 @@ const ChatRoomSelector = () => {
             const editRoomResponse = await api.put(`/api/v1/rooms/${editedRoomId}`, {
                 label: newRoomLabel,
                 createdBy: { id: currentUser.id, username: currentUser.username },
-                isPrivate: newRoomPrivacy === 'private',
+                private: newRoomPrivacy === 'private',
             });
             if (editRoomResponse.status === 200) {
                 const updatedRooms = chatRooms.map((room) =>
@@ -300,7 +300,7 @@ const ChatRoomSelector = () => {
                                         }`}
                                     />
                                     <span className="truncate text-sm font-medium">{room.label}</span>
-                                    {room.isPrivate && (
+                                    {room.private && (
                                         <span className="shrink-0 text-xs text-slate-500">🔒</span>
                                     )}
                                 </div>
@@ -325,7 +325,7 @@ const ChatRoomSelector = () => {
                                             </button>
                                             {openMenuRoomId === room.id && (
                                                 <div className="absolute right-0 top-7 z-10 w-36 animate-popIn overflow-hidden rounded-lg border border-ink-600 bg-ink-800 shadow-card">
-                                                    {room.isPrivate && (
+                                                    {room.private && (
                                                         <button
                                                             className="block w-full px-3 py-2 text-left text-sm text-slate-200 hover:bg-ink-700"
                                                             onClick={() => openInviteForRoom(room)}
