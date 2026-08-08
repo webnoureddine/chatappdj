@@ -1,0 +1,62 @@
+# ============================================================
+#  MAINchat — .gitignore (Django backend + React frontend)
+#  Put this file at the repo root (same level as the backend
+#  and frontend folders). Patterns without a leading slash match
+#  at any depth, so this covers both folders from one file.
+# ============================================================
+
+# ---------- Secrets — never commit these ----------
+.env
+.env.local
+.env.*.local
+*.env
+!.env.example
+
+# ---------- Python / Django ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Django
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+media/
+*.log
+
+# if you keep local settings overrides out of git
+local_settings.py
+
+# ---------- Node / React (Create React App) ----------
+node_modules/
+build/
+dist/
+
+# npm/yarn logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# package manager lockfile noise (optional — remove these two lines
+# if you want to commit your lockfile, which is usually recommended)
+# package-lock.json
+# yarn.lock
+
+# ---------- Editor / OS ----------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ---------- Misc ----------
+*.bak
+*.tmp

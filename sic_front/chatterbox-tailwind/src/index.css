@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-ink-950 text-slate-100 font-sans antialiased;
+  }
+
+  ::selection {
+    @apply bg-teal-500/30 text-slate-50;
+  }
+
+  /* thin, dark-friendly scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #323A4D transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: #323a4d;
+    border-radius: 9999px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg font-medium
+      transition-all duration-150 focus:outline-none focus-visible:ring-2
+      focus-visible:ring-teal-400 focus-visible:ring-offset-2
+      focus-visible:ring-offset-ink-950 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-teal-500 px-4 py-2.5 text-sm text-ink-950 hover:bg-teal-400 active:scale-[0.98];
+  }
+  .btn-ghost {
+    @apply btn border border-ink-600 bg-transparent px-3 py-2 text-sm text-slate-300 hover:border-teal-400/50 hover:text-teal-300;
+  }
+  .btn-danger {
+    @apply btn bg-rose-500 px-3 py-2 text-sm text-white hover:bg-rose-400;
+  }
+
+  .input-field {
+    @apply w-full rounded-lg border border-ink-600 bg-ink-800 px-4 py-3 text-sm
+      text-slate-100 placeholder:text-slate-500 transition
+      focus:border-teal-400 focus:outline-none focus:ring-2 focus:ring-teal-400/25;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-xs font-medium uppercase tracking-wide text-slate-400;
+  }
+}
