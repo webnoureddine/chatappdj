@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import api from './api';
 import ChatRoom from './ChatRoom';
+import Avatar from './avatar';
+import Profile from './Profile';
 
 // How often to refresh the online-count badges in the sidebar.
 const PRESENCE_POLL_MS = 8000;
@@ -25,11 +27,27 @@ const ChatRoomSelector = () => {
     const [allUsers, setAllUsers] = useState([]);
     const [inviteSelection, setInviteSelection] = useState([]);
     const [invitingRoom, setInvitingRoom] = useState(null); // room being invited-to from the sidebar menu
+    const [viewingProfileUserId, setViewingProfileUserId] = useState(null);
+
+    const handleProfileUpdated = (updatedUser) => {
+        setCurrentUser((prev) => {
+            const merged = { ...prev, ...updatedUser };
+            localStorage.setItem('currentUser', JSON.stringify(merged));
+            return merged;
+        });
+    };
 
     useEffect(() => {
         const storedUser = localStorage.getItem('currentUser');
         if (storedUser) {
-            setCurrentUser(JSON.parse(storedUser));
+            const parsed = JSON.parse(storedUser);
+            setCurrentUser(parsed);
+            // Refresh from the backend too, in case the display name/bio/
+            // avatar were edited from another tab or device since login.
+            api
+                .get(`/user/id/${parsed.id}`)
+                .then((response) => handleProfileUpdated(response.data))
+                .catch(() => {});
         }
     }, []);
 
@@ -265,17 +283,18 @@ const ChatRoomSelector = () => {
             {/* Sidebar */}
             <aside className="flex w-80 shrink-0 flex-col border-r border-ink-700 bg-ink-900/60">
                 <div className="flex items-center justify-between border-b border-ink-700 px-5 py-4">
-                    <div className="flex items-center gap-2.5">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500/15 font-display text-sm font-semibold text-teal-400">
-                            C
-                        </span>
+                    <button
+                        className="flex items-center gap-2.5 rounded-lg px-1 py-1 text-left transition hover:bg-ink-800"
+                        onClick={() => setViewingProfileUserId(currentUser?.id)}
+                    >
+                        <Avatar user={currentUser} size="md" />
                         <div>
                             <p className="font-display text-sm font-semibold leading-tight text-slate-100">
-                                {currentUser?.username}
+                                {currentUser?.displayName || currentUser?.username}
                             </p>
-                            <p className="text-xs text-slate-500">Online</p>
+                            <p className="text-xs text-slate-500">View profile</p>
                         </div>
-                    </div>
+                    </button>
                     <button className="btn-danger" onClick={handleLogout}>
                         Logout
                     </button>
@@ -390,6 +409,7 @@ const ChatRoomSelector = () => {
                         selectedRoom={selectedRoom}
                         onLogout={handleLogout}
                         onLeave={handleLeave}
+                        onProfileUpdated={handleProfileUpdated}
                     />
                 ) : (
                     <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
@@ -523,6 +543,15 @@ const ChatRoomSelector = () => {
                         </div>
                     </div>
                 </div>
+            )}
+
+            {viewingProfileUserId && (
+                <Profile
+                    userId={viewingProfileUserId}
+                    currentUserId={currentUser?.id}
+                    onClose={() => setViewingProfileUserId(null)}
+                    onProfileUpdated={handleProfileUpdated}
+                />
             )}
         </div>
     );

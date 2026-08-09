@@ -3,18 +3,21 @@ import api from './api';
 import { API_BASE_URL } from '../config';
 import ViewerPopup from './popup';
 import { playNotificationSound } from './Notificationsound';
+import Avatar from './avatar';
+import Profile from './Profile';
 
 import profileImage from './profile.png';
 import seenIcon from './double-check.png';
 import multipleSeenIcon from './icons8-select-24.png';
 
-const ChatRoom = ({ currentUser, selectedRoom, onLeave }) => {
+const ChatRoom = ({ currentUser, selectedRoom, onLeave, onProfileUpdated }) => {
     const [message, setMessage] = useState('');
     const [messages, setMessages] = useState([]);
     const [viewers, setViewers] = useState({});
     const [showViewerPopup, setShowViewerPopup] = useState(null);
     const [onlineUsers, setOnlineUsers] = useState([]);
     const [showOnlinePopup, setShowOnlinePopup] = useState(false);
+    const [viewingProfileUserId, setViewingProfileUserId] = useState(null);
     const chatAreaRef = useRef(null);
     const endOfMessagesRef = useRef(null);
     const token = localStorage.getItem('token');
@@ -253,7 +256,14 @@ const ChatRoom = ({ currentUser, selectedRoom, onLeave }) => {
                                 <p className="px-3 py-2 text-xs text-slate-500">No one else is online right now.</p>
                             ) : (
                                 otherOnlineUsers.map((u) => (
-                                    <div key={u.id} className="flex items-center gap-2 px-3 py-1.5 text-sm text-slate-200">
+                                    <div
+                                        key={u.id}
+                                        className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm text-slate-200 hover:bg-ink-700"
+                                        onClick={() => {
+                                            setViewingProfileUserId(u.id);
+                                            setShowOnlinePopup(false);
+                                        }}
+                                    >
                                         <span className="h-1.5 w-1.5 rounded-full bg-teal-400" />
                                         {u.username}
                                     </div>
@@ -279,11 +289,13 @@ const ChatRoom = ({ currentUser, selectedRoom, onLeave }) => {
                                 id={`message-${msg.id}`}
                                 className={`flex items-end gap-2 ${isSent ? 'flex-row-reverse self-end' : 'self-start'}`}
                             >
-                                <img
-                                    src={profileImage}
-                                    alt="Avatar"
-                                    className="h-7 w-7 shrink-0 rounded-full border border-ink-600 object-cover"
-                                />
+                                <button
+                                    onClick={() => msg.user?.id && setViewingProfileUserId(msg.user.id)}
+                                    className="shrink-0"
+                                    disabled={!msg.user?.id}
+                                >
+                                    <Avatar user={msg.user} size="sm" />
+                                </button>
                                 <div className={`flex max-w-xs flex-col sm:max-w-md ${isSent ? 'items-end' : 'items-start'}`}>
                                     {!isSent && (
                                         <span className="mb-1 px-1 text-xs font-medium text-slate-500">
@@ -347,6 +359,15 @@ const ChatRoom = ({ currentUser, selectedRoom, onLeave }) => {
                     Send
                 </button>
             </form>
+
+            {viewingProfileUserId && (
+                <Profile
+                    userId={viewingProfileUserId}
+                    currentUserId={currentUser?.id}
+                    onClose={() => setViewingProfileUserId(null)}
+                    onProfileUpdated={onProfileUpdated}
+                />
+            )}
         </div>
     );
 };

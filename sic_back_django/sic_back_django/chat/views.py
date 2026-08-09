@@ -83,6 +83,66 @@ def get_user_by_username(request, username):
     return Response(serialize_user(user))
 
 
+@api_view(["GET"])
+def get_user_by_id(request, user_id):
+    """GET /user/id/{id} - used by the frontend to look up a profile from a
+    user id (messages/rooms/joins only carry ids, not usernames)."""
+    try:
+        user = User.objects.get(id=user_id)
+    except User.DoesNotExist:
+        return Response({"message": f"User not found with id: {user_id}"}, status=status.HTTP_404_NOT_FOUND)
+    return Response(serialize_user(user, include_password=False))
+
+
+# Generous but bounded - a 256x256 JPEG the frontend produces is normally a
+# few tens of KB; this just stops someone stuffing an enormous file in.
+MAX_AVATAR_DATA_URL_LENGTH = 400_000
+
+
+@api_view(["PUT"])
+def update_profile(request, user_id):
+    """PUT /user/{id}/profile  body: {"displayName": ..., "bio": ..., "avatar": ...}
+
+    Same trust model as the rest of this API (create_room, join, etc. all
+    trust a body/path-provided id rather than requiring the caller to be
+    that user) - EXCEPT here, where identity spoofing is more sensitive, we
+    additionally reject the request if a *valid* token is present but
+    belongs to someone else. No token still goes through (matches the
+    "permitAll" policy everywhere else).
+    """
+    try:
+        user = User.objects.get(id=user_id)
+    except User.DoesNotExist:
+        return Response({"message": f"User not found with id: {user_id}"}, status=status.HTTP_404_NOT_FOUND)
+
+    requester = request.user if isinstance(request.user, User) else None
+    if requester is not None and requester.id != user.id:
+        return Response({"message": "You can only edit your own profile"}, status=status.HTTP_403_FORBIDDEN)
+
+    body = request.data
+
+    if "displayName" in body:
+        user.display_name = (body.get("displayName") or "").strip()[:150]
+
+    if "bio" in body:
+        user.bio = (body.get("bio") or "").strip()[:500]
+
+    if "avatar" in body:
+        avatar = body.get("avatar") or ""
+        if avatar:
+            if not avatar.startswith("data:image/"):
+                return Response(
+                    {"message": "avatar must be a data:image/... URL"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if len(avatar) > MAX_AVATAR_DATA_URL_LENGTH:
+                return Response({"message": "Image is too large"}, status=status.HTTP_400_BAD_REQUEST)
+        user.avatar = avatar
+
+    user.save()
+    return Response(serialize_user(user, include_password=False))
+
+
 # ============================================================================
 # /api/v1/rooms  -- equivalent of controller/RoomController.java
 # ============================================================================

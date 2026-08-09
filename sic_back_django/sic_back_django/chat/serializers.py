@@ -12,7 +12,13 @@ from .models import ChatRoom, Join, Message, User
 def serialize_user(user: User | None, include_password: bool = True) -> dict | None:
     if user is None:
         return None
-    data = {"id": user.id, "username": user.username}
+    data = {
+        "id": user.id,
+        "username": user.username,
+        "displayName": user.display_name or user.username,
+        "bio": user.bio,
+        "avatar": user.avatar,
+    }
     if include_password:
         # NOTE: the original Java User entity had no @JsonIgnore on password,
         # so GET /user and GET /user/{username} leaked the bcrypt hash in the

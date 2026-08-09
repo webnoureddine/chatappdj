@@ -8,6 +8,17 @@ class User(models.Model):
     username = models.CharField(max_length=150, unique=True)
     password = models.CharField(max_length=255)  # stored hashed, like BCryptPasswordEncoder did
 
+    # Profile fields - not part of the original Java model. `username` stays
+    # the login identifier (and the JWT subject) and is never renamed via
+    # the profile endpoint; `display_name` is the editable "shown" name.
+    display_name = models.CharField(max_length=150, blank=True, default="")
+    bio = models.TextField(max_length=500, blank=True, default="")
+    # Stored as a data: URL (base64) rather than a file, so this doesn't need
+    # MEDIA_ROOT/media serving set up. The frontend downsizes the image to a
+    # small JPEG client-side before upload to keep this from getting huge -
+    # see CHANGES.md for the size cap enforced server-side too.
+    avatar = models.TextField(blank=True, default="")
+
     class Meta:
         db_table = "t_users"
 

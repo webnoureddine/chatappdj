@@ -9,6 +9,8 @@ urlpatterns = [
 
     # /user  (controller/UserController.java)
     path("user", views.list_users),
+    path("user/id/<int:user_id>", views.get_user_by_id),
+    path("user/<int:user_id>/profile", views.update_profile),
     path("user/<str:username>", views.get_user_by_username),
 
     # /api/v1/rooms  (controller/RoomController.java)
